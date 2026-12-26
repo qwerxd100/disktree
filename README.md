@@ -52,7 +52,7 @@ sudo ~/.local/bin/disktree
 | Key | Mouse | Action |
 |---|---|---|
 | `↑` `↓`, `PgUp` `PgDn` | click, wheel | select |
-| `→` or `Enter` | click the selected item | open the folder, or show where the file is |
+| `→` or `Enter` | click the selected item | open the folder or file; in the other tabs, show where it is |
 | `←` or `Backspace` | right click | go back |
 | `1` `2` `3`, `Tab` | click a tab | switch tabs |
 | `s` | | measure snapshots |

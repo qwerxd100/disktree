@@ -45,5 +45,6 @@ int main() {
     assert(human(1536) == "1.5 KiB");
     assert(width("при…") == 4 && width("") == 0 && num(1234567) == "1,234,567" && num(12) == "12");
     assert(root.files == 4);
+    assert(shellQuote("a'b $(x)") == "'a'\\''b $(x)'");
     puts("ok");
 }

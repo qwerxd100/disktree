@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <atomic>
 #include <climits>
+#include <cerrno>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <dirent.h>
@@ -45,6 +47,11 @@ string pathOf(const Node* n) {
     if (!n->parent) return n->name;
     string p = pathOf(n->parent);
     return (p == "/" ? "" : p) + "/" + n->name;
+}
+
+string shellQuote(string s) {
+    for (size_t i = 0; (i = s.find('\'', i)) != string::npos; i += 4) s.replace(i, 1, "'\\''");
+    return "'" + s + "'";
 }
 
 // ---------- scanning ----------
@@ -633,10 +640,7 @@ struct App {
         note = "Measuring snapshots (" + std::to_string(snaps.size()) + "), this can take a few minutes…";
         draw();
         string cmd = "/usr/bin/btrfs filesystem du -s --raw --", text;
-        for (string p : snaps) {
-            for (size_t i = 0; (i = p.find('\'', i)) != string::npos; i += 4) p.replace(i, 1, "'\\''");
-            cmd += " '" + p + "'";
-        }
+        for (const string& p : snaps) cmd += " " + shellQuote(p);
         if (FILE* p = popen((cmd + " 2>/dev/null").c_str(), "r")) {
             char buf[4096];
             while (size_t n = fread(buf, 1, sizeof buf, p)) text.append(buf, n);
@@ -653,7 +657,18 @@ struct App {
     }
 
     void enter() {
-        if (Node* k = selected(); k && (k->dir || tab != 0)) open(k);
+        Node* k = selected();
+        if (!k) return;
+        if (k->dir || tab != 0) open(k); else launch(k);
+    }
+
+    void launch(Node* n) {  // a file, in its default program
+        string p = pathOf(n);
+        if (geteuid() == 0) note = "Files are not opened as root. Run disktree without sudo for that.";
+        else if (access(p.c_str(), R_OK) != 0) note = "Cannot open " + n->name + ": " + strerror(errno);
+        else if (system(("command -v xdg-open >/dev/null && setsid -f xdg-open " + shellQuote(p) + " </dev/null >/dev/null 2>&1").c_str()) != 0)
+            note = "Cannot open files: xdg-open is missing (package xdg-utils).";
+        else note = "Opening " + n->name + "…";
     }
 
     void step(int d) {
